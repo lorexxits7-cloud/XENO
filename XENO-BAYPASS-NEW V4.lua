@@ -91,6 +91,8 @@ local function checkRemoteServer()
        🔴 SERVER OFFLINE
 
     ❌ SERVER IS CURRENTLY OFF
+    
+    👑 BYPASS UPDATE COMMING SOON 🟡
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -198,6 +200,7 @@ local function M()
         "🚀  ACTIVATE  |  👑 PS-PANEL-BYPASS START 👑   ",
         "👑  ABOUT    |  DEVELOPER INFO ☯️",
         "🚪  EXIT     |  CLOSE BYPASS",
+        "📡 SEVER COMMING SOON | 🔴 P20-BYPASS-COMMING SOON 🔴",
         ""
     }, nil, [[
 ╔══════════════════════════════════╗
@@ -3733,7 +3736,7 @@ gg.setVisible(false)
 gg.sleep(500)
 end
 I = function()
-gg.alert(" SCRIPT  64 BIT ( 👑 DEVELOPER @xenokamrul 🎭) FF NORMAL ONLY WORKING [ ⚠️BUT NOT WORKING FF MAX ⚠️ ]   \n⚡ ARMv8, /V1 VERSION\n🔥  Version V1 ")
+gg.alert(" SCRIPT  64 BIT ( 👑 DEVELOPER @xenokamrul 🎭) FF NORMAL ONLY WORKING [ ⚠️BUT NOT WORKING FF MAX ⚠️ ]   \n⚡ ARMv8, /V2 VERSION\n🔥  Version V2 ")
 end
 E = function()
 gg.toast("👋 XENO-PS-PANEL-BYPASS OFF  THANK YOU!")
