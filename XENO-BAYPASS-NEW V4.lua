@@ -1,128 +1,9 @@
 -- ============================================================
---                    X E N O   P R E M I U M
---                  OFFICIAL PANEL  |  SERVER CHECK
+--               LOREX XITS VIP - API LICENSE CHECK
 -- ============================================================
 
--- BASE64 DECODER
-local function B64Decode(data)
-    local chars =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local VALIDATE_URL = "https://lorexxit-q7fxjzjy.manus.space/api/v1/keys/validate"
 
-    local output = {}
-    local buffer = 0
-    local bits = 0
-
-    for i = 1, #data do
-        local c = data:sub(i, i)
-
-        if c == "=" then
-            break
-        end
-
-        local value = chars:find(c, 1, true)
-
-        if value then
-            buffer = buffer * 64 + value - 1
-            bits = bits + 6
-
-            if bits >= 8 then
-                bits = bits - 8
-
-                local byte =
-                    math.floor(buffer / (2 ^ bits)) % 256
-
-                output[#output + 1] = string.char(byte)
-                buffer = buffer % (2 ^ bits)
-            end
-        end
-    end
-
-    return table.concat(output)
-end
-
--- ==========================================
---             ENCODED SETTINGS
--- ==========================================
-
-local SERVER_URL = B64Decode(
-    "aHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL21kNjc1MTU2OS9YRU5PL3JlZnMvaGVhZHMvbWFpbi9zZXZlci50eHQ="
-)
-
-local MSG_CONNECTION = B64Decode(
-    "U0VSVkVSIENPTk5FQ1RJT04gRkFJTEVEIQ=="
-)
-
-local ENABLED_STATUS = B64Decode("T04=")
-
--- ==========================================
---              SERVER CHECK
--- ==========================================
-
-local function checkRemoteServer()
-
-    local ok, response = pcall(function()
-        return gg.makeRequest(SERVER_URL)
-    end)
-
-    if not ok or not response
-        or tonumber(response.code) ~= 200 then
-
-        gg.alert(
-            "⚠️ X E N O  B Y P A S S\n\n" ..
-            "🔴 SERVER CONNECTION FAILED!\n\n" ..
-            "📩 CONTACT: @xenokamrul"
-        )
-
-        os.exit()
-        return false
-    end
-
-    local status = (response.content or "")
-        :gsub("%s+", "")
-        :upper()
-
-    if status ~= ENABLED_STATUS then
-
-        gg.alert([[
-╔════════════════════════════╗
-   ⚡ XENO-OFC-PS-PANEL-BYPASS ⚡
-╚════════════════════════════╝
-
-       🔴 SERVER OFFLINE
-
-    ❌ SERVER IS CURRENTLY OFF
-    
-    👑 BYPASS UPDATE COMMING SOON 🟡
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-    🌐 STATUS: DISCONNECTED
-
-    📩 CONTACT: @xenokamrul
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-       ⚡ PLEASE TRY AGAIN LATER
-]])
-
-        os.exit()
-        return false
-    end
-
-    return true
-end
-
--- ==========================================
---             EXECUTE CHECK
--- ==========================================
-
-if not checkRemoteServer() then
-    os.exit()
-end
-
--- ==========================================
---           SERVER CHECK END
--- ==========================================
 -- Encoded configuration strings (Base64 is obfuscation, not encryption)
 local function _decode64(data)
     local chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -148,51 +29,148 @@ end
 
 local X, I, E
 
--- ===== KEY + EXPIRY SYSTEM =====
-local LICENSE_KEY = _decode64("WEVOTy05OTk=")
-local EXPIRY_DATE = _decode64("MjA5MC0xMS0zMA==") -- YYYY-MM-DD
-
-local function dateNumber()
-    local y, m, d = os.date("*t").year, os.date("*t").month, os.date("*t").day
-    return y * 10000 + m * 100 + d
+-- ===== LICENSE VALIDATION VIA LOREX API =====
+local function isUuidV4(value)
+    return type(value) == "string"
+        and value:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-4%x%x%x%-[89aAbB]%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") ~= nil
 end
 
-local function parseDate(s)
-    local y, m, d = s:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
-    if not y then return nil end
-    return tonumber(y) * 10000 + tonumber(m) * 100 + tonumber(d)
+local function generateUuidV4()
+    local bytes
+    if io and io.open then
+        local openOk, file = pcall(io.open, "/dev/urandom", "rb")
+        if openOk and file then
+            local readOk, raw = pcall(function() return file:read(16) end)
+            pcall(function() file:close() end)
+            if readOk and type(raw) == "string" and #raw == 16 then
+                bytes = {raw:byte(1, 16)}
+            end
+        end
+    end
+
+    if not bytes then
+        math.randomseed(os.time() + math.floor(os.clock() * 1000000))
+        bytes = {}
+        for i = 1, 16 do bytes[i] = math.random(0, 255) end
+    end
+
+    bytes[7] = (bytes[7] % 16) + 64
+    bytes[9] = (bytes[9] % 64) + 128
+    return string.format(
+        "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
+        bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6],
+        bytes[7], bytes[8], bytes[9], bytes[10], bytes[11], bytes[12],
+        bytes[13], bytes[14], bytes[15], bytes[16]
+    )
+end
+
+local function getPersistentDeviceId()
+    local pathOk, scriptPath = pcall(gg.getFile)
+    if not pathOk or type(scriptPath) ~= "string" or scriptPath == "" then
+        return nil, "No se pudo obtener la ruta del script para guardar el ID de instalación."
+    end
+
+    local idPath = scriptPath .. ".device-id"
+    if io and io.open then
+        local openOk, file = pcall(io.open, idPath, "r")
+        if openOk and file then
+            local readOk, saved = pcall(function() return file:read("*l") end)
+            pcall(function() file:close() end)
+            if readOk and isUuidV4(saved) then return saved end
+        end
+
+        local deviceId = generateUuidV4()
+        local openWriteOk, output = pcall(io.open, idPath, "w")
+        if not openWriteOk or not output then
+            return nil, "No se pudo guardar el ID de instalación. Comprueba los permisos de almacenamiento."
+        end
+        local writeOk = pcall(function()
+            output:write(deviceId, "\n")
+            output:close()
+        end)
+        if not writeOk then
+            pcall(function() output:close() end)
+            return nil, "No se pudo guardar el ID de instalación."
+        end
+        return deviceId
+    end
+
+    return nil, "El entorno no permite guardar el ID persistente de instalación."
+end
+
+local function jsonEscape(value)
+    return tostring(value)
+        :gsub("\\", "\\\\")
+        :gsub('"', '\\"')
+        :gsub("\n", "\\n")
+        :gsub("\r", "\\r")
+        :gsub("\t", "\\t")
 end
 
 local function checkLicense()
-    local expiry = parseDate(EXPIRY_DATE)
-    if not expiry then
-        gg.alert("EXPIRY-BAYPASS TELEGRAM DM @xenokamrul❌")
+    local input = gg.prompt(
+        {"👑 LOREX XITS VIP | Introduce tu key de licencia 👑"},
+        {""},
+        {"text"}
+    )
+    if not input or not input[1] or input[1] == "" then
         os.exit()
+        return false
     end
 
-    if dateNumber() > expiry then
-        gg.alert("⏳ Key Expired!\nExpiry: " .. EXPIRY_DATE)
+    local deviceId, idError = getPersistentDeviceId()
+    if not deviceId then
+        gg.alert("❌ " .. tostring(idError))
         os.exit()
+        return false
     end
 
-    local input = gg.prompt({"👑 OWNER :- @xenokamrul 👑 🔑 KEY :- XENO-999"}, {""}, {"text"})
-    if not input or not input[1] then
+    local body = '{"key":"' .. jsonEscape(input[1])
+        .. '","deviceId":"' .. deviceId .. '"}'
+    local headers = { ["Content-Type"] = "application/json" }
+    local requestOk, response = pcall(gg.makeRequest, VALIDATE_URL, headers, body)
+
+    if not requestOk or type(response) ~= "table" then
+        gg.alert("❌ No se pudo conectar con el servidor de licencias. Comprueba tu conexión e inténtalo de nuevo.")
         os.exit()
+        return false
     end
 
-    if input[1] ~= LICENSE_KEY then
-        gg.alert("❌ Invalid Key!\nPlease enter a valid license key.")
+    local code = tonumber(response.code) or 0
+    local responseBody = tostring(response.content or "")
+    if code ~= 200 then
+        local status = responseBody:match('"status"%s*:%s*"([^"]+)"') or "http_" .. tostring(code)
+        local message = responseBody:match('"message"%s*:%s*"([^"]*)"')
+        if code == 429 then
+            message = message or "Demasiados intentos. Espera un momento y vuelve a intentarlo."
+        elseif code == 503 then
+            message = message or "El servicio de licencias no está disponible temporalmente."
+        else
+            message = message or "El servidor rechazó la solicitud."
+        end
+        gg.alert("❌ Validación no completada (" .. status .. ").\n" .. message)
         os.exit()
+        return false
     end
 
-    gg.toast(" PAZZ W8 BAYPASS ACTIVE ✅: " .. EXPIRY_DATE)
+    local valid = responseBody:match('"valid"%s*:%s*true[%s,}]') ~= nil
+    if not valid then
+        local status = responseBody:match('"status"%s*:%s*"([^"]+)"') or "invalid"
+        local message = responseBody:match('"message"%s*:%s*"([^"]*)"') or "La licencia no es válida."
+        gg.alert("❌ Key no válida (" .. status .. ").\n" .. message)
+        os.exit()
+        return false
+    end
+
+    gg.toast("✅ Key validada por LOREX XITS VIP")
+    return true
 end
 
 checkLicense()
--- ===== END KEY + EXPIRY SYSTEM =====
+-- ===== END API LICENSE VALIDATION =====
 
 -- ============================================================
---                    X E N O   P R E M I U M
+--                    LOREX XITS VIP
 --                       MAIN CONTROL PANEL
 -- ============================================================
 local function M()
@@ -204,11 +182,11 @@ local function M()
         ""
     }, nil, [[
 ╔══════════════════════════════════╗
-     	    👑  X E N O PS TEAM PLUS B Y P A S S 👑
-   	       ⚡ X E N O 〆 OFFICIAL B Y P A S S ⚡
+     	    👑  LOREX XITS VIP 👑
+   	       ⚡ LOREX XITS VIP ⚡
 ╠══════════════════════════════════╣
   🛡️ STATUS :- SERVER VERIFIED ONLINE ✔️
-  🔰 OWNER :- @xenokamrul ANY PROBEL DM 📥
+  🔰 OWNER :- t.me/Lorexcheat7 ANY PROBEL DM 📥
 ╚══════════════════════════════════╝
 ]])
     if A == 1 then X() end
@@ -217,7 +195,7 @@ local function M()
     PANDA = -1
 end
 X = function()
-gg.toast("⚡ XENO-BYPASS  👑  STARTING...")
+gg.toast("⚡ LOREX XITS VIP  👑  STARTING...")
 gg.getTargetInfo()
 gg.getRangesList(_decode64("L2RhdGEvYXBwL35+UzRHZkxWZ29xZ1ZxWWxzTS0xQ3VEZz09L2NvbS53YXhtb29uLm1hLmdwLTlLRFNmSVV6dzh0b1FxRTl0NEttNUE9PS9saWIvYXJtNjQvbGliaWwyY3BwLnNv"))
 gg.getTargetInfo()
@@ -3731,15 +3709,15 @@ gg.getTargetInfo()
 gg.getRangesList("/data/app/~~S4GfLVgoqgVqYlsM-1CuDg==/com.waxmoon.ma.gp-9KDSfIUzw8toQqE9t4Km5A==/lib/arm64/libil2cpp.so")
 gg.getTargetInfo()
 gg.getRangesList("/data/app/~~S4GfLVgoqgVqYlsM-1CuDg==/com.waxmoon.ma.gp-9KDSfIUzw8toQqE9t4Km5A==/lib/arm64/libil2cpp.so")
-gg.toast(" 			 🎉 XENO-PS-PANEL-BYPASS ACTIVE  🎮  READY! 🚀               				👑 🎊 OWNER @xenokamrul 🪅")
+gg.toast(" 			 🎉 LOREX XITS VIP ACTIVE  🎮  READY! 🚀               				👑 🎊 OWNER t.me/Lorexcheat7 🪅")
 gg.setVisible(false)
 gg.sleep(500)
 end
 I = function()
-gg.alert(" SCRIPT  64 BIT ( 👑 DEVELOPER @xenokamrul 🎭) FF NORMAL ONLY WORKING [ ⚠️BUT NOT WORKING FF MAX ⚠️ ]   \n⚡ ARMv8, /V2 VERSION\n🔥  Version V2 ")
+gg.alert(" SCRIPT  64 BIT ( 👑 DEVELOPER t.me/Lorexcheat7 🎭) FF NORMAL ONLY WORKING [ ⚠️BUT NOT WORKING FF MAX ⚠️ ]   \n⚡ ARMv8, /V2 VERSION\n🔥  Version V2 ")
 end
 E = function()
-gg.toast("👋 XENO-PS-PANEL-BYPASS OFF  THANK YOU!")
+gg.toast("👋 LOREX XITS VIP OFF  THANK YOU!")
 os.exit()
 end
 while true do
